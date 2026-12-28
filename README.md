@@ -1,80 +1,103 @@
-# RUBICS
-RUBICS (RUB/CS): Random Uncertainty Benefit / Cost Simulator is an open source program to undertake Monte Carlo and Distributional Benefit-Cost Analysis, enabling easy peer review of inputs and results.
+# RUBICS v2 — Random Uncertainty Benefit / Cost Simulator
 
-RUBICSv1.0.0 STAR Changelog
+RUBICS v2 is a modular refactor of RUBICS v1.0.0 ("Star") that separates the Monte Carlo Cost-Benefit Analysis engine from the desktop GUI, migrates the UI to open-source **FreeSimpleGUI**, fixes v1 bugs, adds pre-flight model validation, and maintains full backward compatibility with v1 `.json` and `.xlsx` settings files.
 
-1. New feature allowing the user to define their own functions and use them to in calculated parameters. The user can upload a series of x and y values and choose and interpolation method (nearest, previous, next, linear, cubic spline, akima, and smoothed cubic spline) to produce a function that can be used in calculated parameters. 
+## Project Structure
 
-2. Minor changes to the definition of exchange rate and cpi tables to account for changes in how those tables are downloaded. 
+```text
+rubics_v2/
+├── run_rubics.py                 # Entry point (desktop GUI or headless CLI)
+├── RUBICS_v2.spec                # PyInstaller spec for standalone Windows builds
+├── requirements.txt
+├── pyproject.toml
+├── CHANGELOG.md                  # Release notes for v2.0.0
+├── LICENSE                       # GNU General Public License v3.0
+├── examples/                     # Self-contained sample models (demo_1.json, demo_1_exl.xlsx)
+├── data/                         # Bundled macro data & app icon
+│   ├── cpi.csv
+│   ├── exchr.csv
+│   ├── econ_codes.csv
+│   └── RUBICS ICON.ico
+├── rubics/
+│   ├── models.py                 # Typed dataclasses for the full CBA configuration
+│   ├── validation.py             # Pre-flight model validation (references, syntax, cycles)
+│   ├── io_settings.py            # v1-compatible .json & .xlsx loader and .json exporter
+│   ├── macro_data.py             # CPI, exchange rates, country codes, World Bank API
+│   ├── distributions.py          # All 10 PDFs, analytical mean test, Custom Kinked PDF
+│   ├── expressions.py            # Piecewise period-range evaluator & 1D interpolators
+│   ├── discounting.py            # Constant, Stepped, and Gamma time-declining discount factors
+│   ├── distribution_analysis.py  # Simple & isoelastic income-derived weight matrices
+│   ├── event_model.py            # Probabilistic event-outcome chains, cooldowns & repeat caps
+│   ├── simulation.py             # Headless Monte Carlo CBA simulation engine
+│   ├── results.py                # NPV/BCR aggregation, point-median percentiles, plots, CSV export
+│   ├── sensitivity.py            # Two-level NPV sensitivity analysis (tornado & scatter plots)
+│   └── gui/
+│       ├── app.py                # Main FreeSimpleGUI 7-tab application (with File -> New & reset)
+│       ├── popups.py             # PDF settings, weight matrices, function & quantity plot modals
+│       ├── event_builder.py      # Event Model Builder modal
+│       └── results_window.py     # Interactive results & sensitivity analysis viewer window
+├── skills/
+│   ├── rubics-cba/
+│   │   └── SKILL.md              # AI Agent Skill for authoring & running RUBICS .json models
+│   ├── rubics-audit/
+│   │   └── SKILL.md              # AI Agent Skill for auditing & peer-reviewing RUBICS models
+│   └── rubics-reporting/
+│       └── SKILL.md              # AI Agent Skill for executive CBA & sensitivity reporting
+└── tests/
+    ├── test_distributions.py
+    ├── test_simulation.py
+    ├── test_validation.py        # Validation & analytical NPV/BCR parity tests
+    └── test_sensitivity.py       # Two-level sensitivity, variance share & plot tests
+```
 
-3. Minor changes to the list of special mathematical function names. Now include: 'np', 'min', 'max', 'ceil', 'fabs', 'floor', 'trunc', 'exp', 'expm', 'log', 'pow', 'sqrt', 'pi', 'e', 'clip', 'inf'
+## Setup
 
-4. Placeholder code in function sensitivity_display_table() for a future regression analysis operation. Not used in the current version. 
+```bash
+cd rubics_v2
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+```
 
-5. New menu options that allow the user to download new data from the WorldBank API (dependent on whether the API is currently working) 
+`rubics_v2/data/` bundles `cpi.csv`, `exchr.csv`, `econ_codes.csv`, and `RUBICS ICON.ico`, so `rubics_v2` is completely self-contained for GitHub repositories and standalone builds.
 
-6. Placed RUN event loop in a try, except envelope in order to catch bugs and alert the user, rather than allowing the program to crash entirely. 
+## Running
 
-7. Minor bug fixes in the calculation of result outputs. 
+- **Desktop GUI**:
+  ```bash
+  python run_rubics.py
+  ```
+- **Headless CLI** (great for batch runs, AI skills, or peer review):
+  ```bash
+  python run_rubics.py --run examples/demo_1.json --weighted --net-base --sensitivity
+  ```
+- **Test suite**:
+  ```bash
+  pytest
+  ```
 
-RUBICSv0.2.0 Changelog
-1. New feature allowing parameters to be defined and used as inputs in price and quantity equations. 
+## Building a Standalone Windows Executable
 
-2. New feature allowing the user to specify a custom PDF from an array of x and y points using linear interpolation.
+With PyInstaller installed (`pip install pyinstaller`), run:
 
-3. Changed the way percentiles are displayed for the result readouts to calculate a 'point median percentile' rather than use actual percentiles to minimise the risk that extreme line values are displayed. 
+```bash
+pyinstaller RUBICS_v2.spec
+```
 
-4. Fixed a calculation error in the discount rate formula.
+The spec bundles `data/` and `RUBICS ICON.ico` automatically, and `macro_data.py` resolves bundled data paths via `sys._MEIPASS`.
 
-5. Fixed a bug in the calculation of the total number of periods exlcuding the last period.
+## Key v1 Bugs Fixed & Improvements in v2
 
-6. Fixed a bug in the report generation that threw an alert when no distribution analysis table is found. 
-
-7. Fixed a bug that made the exporting data to CSV fail when there is no event model. 
-
-8. Ensured that when new quantity scenario lines are added all values and distribution analysis lists are available.
-
-9. New feature enabling random price/quantity factors to be generated in each period. 
-
-10. Changed layout of reference price section to be more compact. 
-
-11. Fixed an issue where calculating result tables returned SettingWithCopy warnings due to ambiguous dataframes. In this instance, setting values based on a copy of the original is the expected behaviour. 
-
-12. Fixed a bug that caused the old Monte Carlo settings to fail to load into the dialogue box when updating.
-
-13. Made it so that the main window updates properly to display the PDF settings on load.
-
-14. Fixed bug with the calculation of random variables with the Tirangualr and PERT distributions.
-
-
-RUBICSv0.1.1 Changelog
-
-1. Fixed a bug that caused simple weights to be returned as strings instead of floats. 
-
-2. Fixed bug that caused the event model window to not open at the correct size. 
-
-3. Made the Event Model Window resizable. 
-
-4. Rearranged elements of the results window to better utilise space. Made window resizable.
-
-5. Fixed bug that caused the window close button on the results window to close the entire program. Removed fallback exit button. 
-
-6. Enable user to export an image or pdf file of the graph generated in the results section.
-
-7. Enable user to export a .csv of the tabulated simulation data. 
-
-8. Fixed text prompt to load settings file. 
-
-9. Enable user to import settings from a .xlsx file.
-
-10. Fixed a bug that caused the list of values in the quantity scenarios tabs to fail to update. 
-
-11. Fixed a visual bug that caused the Price/Units view on the quantity scenarios tab to show incorrectly. 
-
-12. Changed read to model_events_user_settings for no_reps and max_reps to string to enable .json to write properly.
-
-13. Fixed settings readout in generated results for period ranges and quantities to read as lists, not strings. And added missing event_depends in event model. And added PDF settings to readout.
-
-14. Enabled export settings button in main window.
-
-15. Removed export simulations to file button on results tab.
+1. Removed the hardcoded `D:/Local Account/.../BUS505/Parameters/{par}.csv` write inside the simulation loop.
+2. Fixed JSON export bugs (`extract_pdf_settings` argument order, `simpe_DA` typo, off-by-one event outcome loop, scenario description overwrite, mismatched `functions`/`parameters`/`value`/`smoothing_parameter` keys, and missing `discounting_method` for Stepped/Gamma).
+3. Fixed Excel loader key mismatches (`discount_rate_sigma`, `dr_step_thereafter`, `PDF_stdev`, and `NaN` cells in `event_depends`).
+4. Fixed Stepped and Gamma discounting crash where `dr_base_array[0][0] = 0` failed on 1D arrays.
+5. Fixed `All dates` vs `All Dates` case mismatch in exchange-rate lookups.
+6. Fixed `Price/Units` display in Quantity Scenarios to look up the selected Reference Price ID instead of indexing by quantity `[grp, lin]`.
+7. Fixed `Custom Kinked PDF` analytical mean, closed-form inverse CDF sampling (faster & exact), and parameterized kink point indexing.
+8. Fixed `function_popup` parsing x/y points as floats instead of integers, and fixed `outcome_array_line` to avoid mutating weights in place and to cover the final period in cooldown slices.
+9. Migrated GUI from commercial `PySimpleGUI` v5 to open-source `FreeSimpleGUI`.
+10. Added `File -> New` and automatic window reset before loading `.json`/`.xlsx` files so smaller files never leave orphan rows behind.
+11. Added pre-flight model validation (`rubics/validation.py`) wired into both the CLI and GUI to catch missing IDs, broken references, invalid expressions, and circular event dependencies before running a simulation.
+12. Implemented two-level NPV **Sensitivity Analysis** (`rubics/sensitivity.py` and the new `Sensitivity Analysis` tab in the Results window) covering both **Line Items** (exact covariance variance share, standardized impact, Spearman rank, conditional-mean swing) and **Model Inputs** (Spearman rank, standardized regression SRC with $R^2$, mapped $/SD impact, conditional-mean swing), with interactive Tornado Charts, Scatter Plots, and CSV export.
+13. Added an AI Agent Skill (`skills/rubics-cba/SKILL.md`) documenting the exact `.json` schema, PDF multiplier semantics, expression syntax, validation rules, and CLI/Python workflow so LLMs can author and run valid RUBICS models.

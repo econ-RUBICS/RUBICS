@@ -1,0 +1,42 @@
+name: Update Macro Data (CPI & Exchange Rates)
+
+on:
+  # Runs automatically at 06:00 UTC on the 1st of every month
+  schedule:
+    - cron: "0 6 1 * *"
+  # Allows you to click "Run workflow" manually anytime in the GitHub Actions tab
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-data:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install minimal dependencies
+        run: pip install pandas requests
+
+      - name: Refresh data/cpi.csv and data/exchr.csv
+        run: python scripts/update_macro_data.py
+
+      - name: Commit updated CSVs if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/cpi.csv data/exchr.csv
+          if git diff --cached --quiet; then
+            echo "No macro data changes to commit."
+          else
+            git commit -m "chore(data): update CPI and exchange rate CSVs"
+            git push
+          fi
