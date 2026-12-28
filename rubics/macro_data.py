@@ -170,7 +170,7 @@ class MacroDataStore:
 
     # Set this to "<github-username>/<repo-name>" (e.g. "smiller/rubics-v2") once pushed to GitHub
     # so desktop users download pre-built CSVs in <1 second instead of querying live APIs.
-    DEFAULT_GITHUB_REPO: str = ""
+    DEFAULT_GITHUB_REPO: str = "econ-RUBICS/RUBICS"
     DEFAULT_GITHUB_BRANCH: str = "main"
 
     OWID_CPI_CSV_URL: str = (
